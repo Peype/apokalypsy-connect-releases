@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Télécharger l'application</title>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --card: #161a22;
+    --accent: #6c5ce7;
+    --accent-hover: #5a4bd1;
+    --text: #f2f2f5;
+    --muted: #8b8fa3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 40px 32px;
+    max-width: 420px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .icon {
+    width: 72px;
+    height: 72px;
+    border-radius: 18px;
+    background: #fff;
+    /* background: linear-gradient(135deg, var(--accent), #a29bfe); */
+    margin: 0 auto 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+  }
+  h1 { font-size: 22px; margin-bottom: 8px; }
+  p.subtitle { color: var(--muted); font-size: 14px; margin-bottom: 28px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 16px;
+    background: #1746A2;
+    color: white;
+    text-decoration: none;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 16px;
+    transition: background 0.2s;
+    border: none;
+    cursor: pointer;
+  }
+  .btn:hover { background: #123a86; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .features {
+    list-style: none;
+    text-align: left;
+    margin-bottom: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .features li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .features-icon {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: rgba(108, 92, 231, 0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+  .features-lang {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .meta {
+    margin-top: 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">
+      <img src="./logo_30e_barea.png" alt="Icone de l'application" style="width: 100%; height: 100%;border-radius: 16px; object-fit: contain;" />
+    </div>
+    <h1>Apokalypsy Connect</h1>
+    <p class="subtitle">Application android — installation manuelle (APK)</p>
+
+    <ul class="features">
+      <li>
+        <span class="features-icon">📖</span>
+        <span>Baiboly<span class="features-lang">Bible</span></span>
+      </li>
+      <li>
+        <span class="features-icon">📅</span>
+        <span>Perikopa<span class="features-lang">Péricope</span></span>
+      </li>
+      <li>
+        <span class="features-icon">📍</span>
+        <span>Torolàlana raha hitady fiangonana<span class="features-lang">Géolocalisation des églises FAM</span></span>
+      </li>
+      <li>
+        <span class="features-icon">📣</span>
+        <span>Fizaram-baovao<span class="features-lang">Partage d'informations</span></span>
+      </li>
+    </ul>
+
+    <button class="btn" id="downloadBtn" onclick="window.location.href='/download'">
+      Télécharger l'APK
+    </button>
+
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <script>
+    async function loadStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+
+        const btn = document.getElementById('downloadBtn');
+        const meta = document.getElementById('meta');
+
+        if (!data.apk) {
+          btn.disabled = true;
+          btn.textContent = 'APK non disponible';
+        } else {
+          const sizeMb = (data.apk.size / (1024 * 1024)).toFixed(1);
+          const date = new Date(data.apk.updatedAt).toLocaleDateString('fr-FR');
+          meta.textContent = `${sizeMb} Mo — mis à jour le ${date}`;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+    loadStats();
+    // Rafraîchit le compteur toutes les 5s (utile si tu regardes en live après un partage)
+    setInterval(loadStats, 5000);
+  </script>
+</body>
+</html>
