@@ -132,7 +132,7 @@
       </li>
     </ul>
 
-    <button class="btn" id="downloadBtn" onclick="window.location.href='/download'">
+    <button class="btn" id="downloadBtn" disabled>
       Télécharger l'APK
     </button>
 
@@ -140,29 +140,64 @@
   </div>
 
   <script>
-    async function loadStats() {
+    const GITHUB_REPO = 'Peype/apokalypsy-connect-releases';
+    const RELEASE_TAG = 'apk-latest';
+    const ASSET_NAME = 'app-latest.apk';
+
+    const SUPABASE_URL = 'https://fbvsylazkfwmjakmhwrl.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZidnN5bGF6a2Z3bWpha21od3JsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExMTI2NDEsImV4cCI6MjA5NjY4ODY0MX0.PnmfadllbvV2ryU8Is-ViFJH4ELn3hD3GWGjmDCPDqM';
+
+    let downloadUrl = null;
+
+    async function loadRelease() {
+      const btn = document.getElementById('downloadBtn');
+      const meta = document.getElementById('meta');
       try {
-        const res = await fetch('/api/stats');
-        const data = await res.json();
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/tags/${RELEASE_TAG}`);
+        const release = await res.json();
+        const asset = (release.assets || []).find((a) => a.name === ASSET_NAME);
 
-        const btn = document.getElementById('downloadBtn');
-        const meta = document.getElementById('meta');
-
-        if (!data.apk) {
+        if (!asset) {
           btn.disabled = true;
           btn.textContent = 'APK non disponible';
-        } else {
-          const sizeMb = (data.apk.size / (1024 * 1024)).toFixed(1);
-          const date = new Date(data.apk.updatedAt).toLocaleDateString('fr-FR');
-          meta.textContent = `${sizeMb} Mo — mis à jour le ${date}`;
+          return;
         }
+
+        downloadUrl = asset.browser_download_url;
+        btn.disabled = false;
+
+        const sizeMb = (asset.size / (1024 * 1024)).toFixed(1);
+        const date = new Date(asset.updated_at).toLocaleDateString('fr-FR');
+        meta.textContent = `${sizeMb} Mo — mis à jour le ${date}`;
       } catch (e) {
         console.error(e);
+        btn.disabled = true;
+        btn.textContent = 'APK non disponible';
       }
     }
-    loadStats();
-    // Rafraîchit le compteur toutes les 5s (utile si tu regardes en live après un partage)
-    setInterval(loadStats, 5000);
+
+    async function onDownloadClick() {
+      if (!downloadUrl) return;
+
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/downloads`, {
+          method: 'POST',
+          headers: {
+            apikey: SUPABASE_ANON_KEY,
+            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ user_agent: navigator.userAgent }),
+        });
+      } catch (e) {
+        console.error('Erreur Supabase (insert download):', e);
+      }
+
+      window.location.href = downloadUrl;
+    }
+
+    document.getElementById('downloadBtn').addEventListener('click', onDownloadClick);
+    loadRelease();
   </script>
 </body>
 </html>
